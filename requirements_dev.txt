@@ -1,0 +1,20 @@
+# testing
+tox
+pytest
+coverage
+#mypy
+
+# code formatting and linting
+black
+pylint
+
+# releasing
+pex
+bumpversion
+
+# documentation
+sphinx
+sphinx_rtd_theme
+watchdog
+doc8
+
