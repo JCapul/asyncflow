@@ -11,7 +11,7 @@ with open("README.rst") as readme_file:
 with open("CHANGELOG.rst") as changes_file:
     changes = changes_file.read()
 
-requirements = []
+requirements = ["graphviz"]
 
 setup(
     author="Julien Capul",
