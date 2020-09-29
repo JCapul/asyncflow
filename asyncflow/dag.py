@@ -12,6 +12,35 @@ class DagError(Exception):
     pass
 
 
+class DagNode:
+    def __init__(self, name, node_dict):
+        self._name = name
+        self._type = node_dict["type"]
+        self._properties = node_dict.get("properties", {})
+        self._inputs = node_dict.get("inputs", {})
+        self._outputs = node_dict.get("outputs", {})
+
+    @property
+    def name(self):
+        return self._name
+
+    @property
+    def type(self):
+        return self._type
+
+    @property
+    def properties(self):
+        return self._properties
+
+    @property
+    def inputs(self):
+        return self._inputs
+
+    @property
+    def outputs(self):
+        return self._outputs
+
+
 class Dag:
     """
     Direct acycling graph of tasks
@@ -25,14 +54,15 @@ class Dag:
         self._sorted = []
         self._nodes = self._validate(dag_dict["nodes"])
 
-    def _validate(self, nodes_d):
+    def _validate(self, nodes_dict):
         """
         Validate a dictionnary containing a dag representation
 
         Each key is a distinc node.
 
         Checks:
-        - node has type
+        - node has required 'type' attribute
+        - node has no other attribute than 'type', 'properties', 'inputs' and 'outputs'
         - inputs info are properly formatted (a dot separating the parent node and the output name)
         - parent node exists
         - output in parent node exists
@@ -41,10 +71,13 @@ class Dag:
 
         NOTE: presence of cycle is checked upon topological sorting
         """
-        for n_name, n_props in nodes_d.items():
-            if "type" not in n_props:
+        for n_name, n_attrs in nodes_dict.items():
+            if "type" not in n_attrs:
                 raise DagError(f"node '{n_name}' has no type defined")
-            inputs = n_props.get("inputs", {})
+            for attr in n_attrs:
+                if attr not in ("type", "properties", "inputs", "outputs"):
+                    raise DagError(f"node has unknown attribute '{attr}'")
+            inputs = n_attrs.get("inputs", {})
             for i in inputs.values():
                 i_info = i.split(".")
                 if len(i_info) != 2:
@@ -52,18 +85,18 @@ class Dag:
                         f"wrong formatting of inputs in node '{n_name}': {inputs}"
                     )
                 parent_name, output = i_info
-                if parent_name not in nodes_d:
+                if parent_name not in nodes_dict:
                     raise DagError(
                         f"parent node '{parent_name}' of node '{n_name}' does not exist"
                     )
-                if output not in nodes_d[parent_name].get("outputs", {}):
+                if output not in nodes_dict[parent_name].get("outputs", {}):
                     raise DagError(
                         f"output '{output}' in parent node '{parent_name}' of node '{n_name}' does not exist"
                     )
                 self._parents[n_name].add(parent_name)
                 self._children[parent_name].add(n_name)
 
-        return nodes_d
+        return nodes_dict
 
     def _recur_sort_downstream(self, node, result, visited=None, recursion_stack=None):
 
@@ -157,7 +190,7 @@ class Dag:
         """
         Returns the node data identified by node_name
         """
-        return self._nodes[node_name]
+        return DagNode(node_name, self._nodes[node_name])
 
     def render(self):
         from graphviz import Digraph
@@ -176,7 +209,7 @@ class Dag:
             inputs = props.get("inputs", {})
             g.node(
                 name,
-                label=make_node_html(
+                label=_make_node_html(
                     name, props["type"], inputs, props.get("outputs", {})
                 ),
             )
@@ -191,7 +224,7 @@ class Dag:
         g.view()
 
 
-def make_node_html(label, type, inputs, outputs):
+def _make_node_html(label, type, inputs, outputs):
     """
     HTML rendering of a node for graphviz
     """

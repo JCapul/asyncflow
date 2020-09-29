@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 
-import os
 import asyncio
 import functools
 import logging
+
 
 logger = logging.getLogger(__name__)
 
@@ -12,10 +12,7 @@ async def gather(inputs):
     """
     Await for all inputs in the form of a dict of tasks
     """
-    logger.debug(f"gather: await inputs {list(inputs.keys())}")
-    ret = dict(zip(inputs.keys(), await asyncio.gather(*inputs.values())))
-    logger.debug(f"gather: got inputs {ret}")
-    return ret
+    return dict(zip(inputs.keys(), await asyncio.gather(*inputs.values())))
 
 
 def task():
@@ -28,12 +25,16 @@ def task():
         def wrapped(**kwargs):
             async def f():
                 name = kwargs["name"]
-                log_header = f"task '{name}' ({afunc.__name__})"
+                log_header = f"'{name}' ({afunc.__name__})"
                 logger.debug(f"{log_header} scheduled")
                 try:
                     ret = await afunc(**kwargs)
                 except asyncio.CancelledError:
                     logger.warning(f"{log_header} cancelled")
+                    raise
+                except Exception as e:
+                    logger.exception(f"{log_header} raised an exception", exc_info=e)
+                    raise
                 else:
                     logger.debug(f"{log_header} completed (results: {ret})")
                     return ret
