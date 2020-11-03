@@ -3,15 +3,17 @@
 import logging
 
 from asyncflow.executor import Executor
+from asyncflow.state import StateManager
 
 logger = logging.getLogger(__name__)
 
 
 class ExecutionContext:
-    def __init__(self, executor=None, debug=False):
+    def __init__(self, debug=False):
         logger.debug("new execution context created")
-        self.executor = executor or Executor(max_workers=1, debug=debug)
         self.debug = debug
+        self.executor = Executor(max_workers=1, debug=debug)
+        self.state = StateManager()
 
     def __enter__(self):
         return self

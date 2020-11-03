@@ -27,30 +27,38 @@ class Workflow:
 
     async def run_through(self, ctx, node):
         node_list = self._dag.sorted_through(node)
-        await self.run(ctx, node_list)
+        return await self.run(ctx, node_list)
 
     async def run_until(self, ctx, node):
         node_list = self._dag.sorted_until(node)
-        await self.run(ctx, node_list)
-          
+        return await self.run(ctx, node_list)
+
     async def run(self, ctx, node_list=None):
         """
         Spawn tasks and wait for their completion
         """
         if not node_list:
+            # run everything
             node_list = self._dag.sorted()
 
         logger.debug("scheduling workflow for execution")
         tasks = self._spawn_tasks(ctx, node_list)
         done, pending = await asyncio.wait(tasks)
         assert not pending
-        logger.debug(
-            f"workflow has finished (tasks executed: {[t.get_name() for t in done]})"
-        )
+
+        # gather workflow results
+        # TODO: improve this
+        results = {}
+        for task in done:
+            r = await task
+            if "__result__" in r and len(r) == 1:
+                results[task.get_name()] = r["__result__"]
+        logger.debug(f"workflow has finished (results: {results})")
+        return results
 
     def _spawn_tasks(self, ctx, node_list):
         """
-        Generate and schedule asyncio Tasks from all Dag tasks topologically sorted
+        Spawn asyncio Tasks from all DAG tasks topologically sorted
         """
         tasks = dict()
 

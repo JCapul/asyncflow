@@ -40,6 +40,9 @@ class DagNode:
     def outputs(self):
         return self._outputs
 
+    def __str__(self):
+        return f"Node {self._name} ({self._type})"
+
 
 class Dag:
     """

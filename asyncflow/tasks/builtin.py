@@ -46,21 +46,27 @@ def _bash(name, script, inputs, outputs):
 
 
 @task()
-async def bash(*, ctx, name, script, inputs=None, outputs=None):
+async def bash(ctx, node, inputs):
     """
     Asynchronously execute a bash script in a worker process
     """
-    logger.debug(f"'{name}' (bash) await inputs {list(inputs.keys())}")
-    inputs = await gather(inputs)
-    logger.debug(f"'{name}' (bash) received inputs {inputs}")
-
-    logger.debug(f"'{name}' (bash) submits script to executor")
-    return await ctx.executor.async_run(_bash, name, script, inputs, outputs)
+    logger.debug(f"{node} submits script to executor")
+    script = node.properties["script"]
+    return await ctx.executor.async_run(_bash, node.name, script, inputs, node.outputs)
 
 
 @task()
-async def parameter(*, ctx, name, value):
+async def parameter(ctx, node, inputs):
     """
     Asynchronous wrapper task around a parameter
     """
-    return {"value": value}
+    return {"value": node.properties["default"]}
+
+@task()
+def result(ctx, node, inputs):
+    """
+    A result is used as output of nested workflow
+    """
+    # change whatever key was set by the user with a special key understood by the workflow
+    # TODO: improve this
+    return {"__result__": inputs.popitem()[1]}
