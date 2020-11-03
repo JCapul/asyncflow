@@ -71,12 +71,7 @@ class Workflow:
 
         for node_name in node_list:
             node = self._dag.get(node_name)
-            task = task_factory(ctx, node, inputs=_gen_input_fetchers(tasks, node.inputs))
-            task.set_name(node.name)
-            task.add_done_callback(
-                lambda fut: logger.debug(f"task '{fut.get_name()}' has finished")
-            )
-            tasks[node.name] = task
+            tasks[node.name] = task_factory(ctx, node, inputs=_gen_input_fetchers(tasks, node.inputs))
 
         return tasks.values()
 
